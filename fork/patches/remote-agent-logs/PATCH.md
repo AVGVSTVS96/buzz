@@ -2,9 +2,9 @@
 format: patch-md/v0.1
 id: remote-agent-logs
 summary: Desktop's Logs view shows a remote agent's harness log, streamed by the agent over NIP-AO on request.
-baseline: 832ff39a3cd0ee568ef76ca80148d37e056e9acd
+baseline: f67b6d88e56c573df174ecee0d8f402445b004ab
 patch_file: remote-agent-logs.patch
-patch_sha256: 107efde476d4ec8b3aaa6b5d4702b61e9b00974bded74590844d64c7d77d4fcf
+patch_sha256: 4edbc4840dabae4e4ea1f2c277fffd0879111e27f4342f2b4569ba97e917fcfb
 ---
 
 ## Intent

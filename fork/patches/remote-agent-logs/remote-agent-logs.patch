@@ -1,5 +1,5 @@
 diff --git a/crates/buzz-acp/src/lib.rs b/crates/buzz-acp/src/lib.rs
-index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa56662b887 100644
+index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049dbb19a14f 100644
 --- a/crates/buzz-acp/src/lib.rs
 +++ b/crates/buzz-acp/src/lib.rs
 @@ -10,6 +10,7 @@ mod edit_routing;
@@ -19,15 +19,23 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
  use uuid::Uuid;
  
  /// Check if argv[1] matches a subcommand name, before any clap parsing.
-@@ -1879,6 +1880,7 @@ fn handle_relay_observer_control_event(
+@@ -1872,6 +1873,7 @@ async fn publish_relay_observer_event(
+ /// Maximum age (seconds) for an observer control frame to be considered fresh.
+ const OBSERVER_CONTROL_FRESHNESS_SECS: i64 = 300;
+ 
++#[allow(clippy::too_many_arguments)]
+ fn handle_relay_observer_control_event(
+     keys: &nostr::Keys,
+     event: nostr::Event,
+@@ -1879,6 +1881,7 @@ fn handle_relay_observer_control_event(
      observer: Option<&observer::ObserverHandle>,
      owner_pubkey_hex: &str,
      event_publisher: RelayEventPublisher,
 +    log_follows: Option<&log_tail::LogFollows>,
+     conversation_scoped: &dyn Fn(Uuid) -> bool,
  ) {
      // Defense-in-depth: verify signature even though the relay already checked.
-     if let Err(e) = buzz_core::verify_event(&event) {
-@@ -1932,6 +1934,16 @@ fn handle_relay_observer_control_event(
+@@ -1936,6 +1939,16 @@ fn handle_relay_observer_control_event(
                  event_publisher,
              );
          }
@@ -44,7 +52,7 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
          _ => {
              tracing::debug!(payload = %payload, "ignoring unknown observer control frame");
          }
-@@ -2816,12 +2828,15 @@ async fn tokio_main() -> Result<()> {
+@@ -2893,12 +2906,15 @@ async fn tokio_main() -> Result<()> {
  
      // Stdout is the ACP transport when buzz-acp is launched as an agent command.
      // Keep every harness diagnostic on stderr so logging can never corrupt NDJSON.
@@ -65,7 +73,7 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
          .init();
  
      let config = Config::from_cli().map_err(|e| anyhow::anyhow!("configuration error: {e}"))?;
-@@ -2862,7 +2877,7 @@ async fn tokio_main() -> Result<()> {
+@@ -2939,7 +2955,7 @@ async fn tokio_main() -> Result<()> {
          let _ = tx.send(());
      });
      let (ready_tx, mut ready_rx) = tokio::sync::oneshot::channel();
@@ -74,7 +82,7 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
      tokio::pin!(harness);
      let result = tokio::select! {
          biased;
-@@ -2876,6 +2891,7 @@ async fn tokio_main() -> Result<()> {
+@@ -2953,6 +2969,7 @@ async fn tokio_main() -> Result<()> {
  
  async fn run_harness(
      config: Config,
@@ -82,7 +90,7 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
      shutdown_tx: watch::Sender<()>,
      mut shutdown_rx: watch::Receiver<()>,
      startup_ready: tokio::sync::oneshot::Sender<()>,
-@@ -3002,6 +3018,7 @@ async fn run_harness(
+@@ -3079,6 +3096,7 @@ async fn run_harness(
      let mut relay_observer_control_rx = None;
      let mut relay_observer_publisher_task = None;
      let mut relay_observer_publisher = None;
@@ -90,7 +98,7 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
      if config.relay_observer {
          if let (Some(observer), Some(owner_pubkey_hex)) =
              (observer.clone(), owner_cache.pubkey.clone())
-@@ -3062,6 +3079,7 @@ async fn run_harness(
+@@ -3139,6 +3157,7 @@ async fn run_harness(
      if let Some((observer, publisher, keys, agent_pubkey, owner_pubkey, owner)) =
          relay_observer_publisher.take()
      {
@@ -98,20 +106,20 @@ index 2b5e2202bc2b4c4795b63e033c53b5447eb0cbaa..d07a7646b1c0360a4b191c84feb8efa5
          relay_observer_publisher_task = Some(spawn_relay_observer_publisher(
              observer,
              publisher,
-@@ -3462,6 +3480,7 @@ async fn run_harness(
+@@ -3539,6 +3558,7 @@ async fn run_harness(
                                      observer.as_ref(),
                                      owner_hex,
                                      relay.event_publisher(),
 +                                    log_follows.as_ref(),
-                                 );
-                             } else {
-                                 tracing::warn!("observer control frame received but no owner resolved — dropping");
+                                     &|channel_id| {
+                                         config.session_policy == scope::SessionPolicy::Channel
+                                             || ctx.channel_info.cached_channel_type(channel_id).as_deref()
 diff --git a/crates/buzz-acp/src/log_tail.rs b/crates/buzz-acp/src/log_tail.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..8fb840214a42830fe4b76b58bd179cdf160a2e6c
+index 0000000000000000000000000000000000000000..86b7501307be0f5bbac01f284643ad0b039c3dbf
 --- /dev/null
 +++ b/crates/buzz-acp/src/log_tail.rs
-@@ -0,0 +1,411 @@
+@@ -0,0 +1,412 @@
 +//! Recent harness log lines, kept in memory so the owner can read a remote
 +//! agent's log over the relay observer: a `log_follow` control frame asks for
 +//! a tail, and `log` telemetry events stream new lines while the request's
@@ -471,6 +479,7 @@ index 0000000000000000000000000000000000000000..8fb840214a42830fe4b76b58bd179cdf
 +                &owner.public_key().to_hex(),
 +                publisher.clone(),
 +                Some(&follows),
++                &|_| false,
 +            )
 +        };
 +
@@ -1107,32 +1116,46 @@ index 67a6d377d284666d7721882152e9aa8320c5f3cf..12497c6f4ca60896f46f6570f5336dc3
 +  });
 +}
 diff --git a/docs/nips/NIP-AO.md b/docs/nips/NIP-AO.md
-index 36adea04871c830e38717c1badf149150b7b781e..2a09f8287c35852f27b098495dd05c863564039d 100644
+index 4fbafdbc1c658eb64cd018c156a6c9b0eb43f8c6..cb979692dc8b62d4530cf1e8a4517c6ffa9dd4df 100644
 --- a/docs/nips/NIP-AO.md
 +++ b/docs/nips/NIP-AO.md
-@@ -110,6 +110,7 @@ Unknown `kind` values MUST be ignored.
- | `acp_write`        | Outbound ACP protocol frame (harness → model)            |
- | `turn_started`     | A new agent turn has begun                               |
+@@ -112,6 +112,7 @@ Unknown `kind` values MUST be ignored.
  | `session_resolved` | Session completed or terminated                          |
+ | `control_result`   | The agent's answer to a control frame (see below)        |
+ | `batch`            | Several frames of one channel, sent together (see below) |
 +| `log`              | Harness log lines, sent only on owner request (§Logs)    |
  
+ A `batch` frame's `payload` is `{ "events": [ ... ] }`, a list of complete
+ `ObserverEvent` objects for the same channel, each with its own `seq`,
+@@ -123,14 +124,15 @@ so a client that ignores `batch` can miss the answer to a control frame.
  ### Control (`frame=control`)
  
-@@ -122,8 +123,53 @@ The `content` field decrypts to:
- }
- ```
+ The `content` field decrypts to a JSON object whose `type` names the command.
+-The defined types are `cancel_turn`, `cancel_thread_turn`, `switch_model` and
+-`publish_project_owner_announcements`. Implementations MUST ignore events with
+-unrecognized `type` values, and SHOULD drop a frame whose required fields are
+-missing or invalid without answering it.
++The defined types are `cancel_turn`, `cancel_thread_turn`, `switch_model`,
++`publish_project_owner_announcements` and `log_follow`. Implementations MUST
++ignore events with unrecognized `type` values, and SHOULD drop a frame whose
++required fields are missing or invalid without answering it.
  
--The only defined control type is `cancel_turn`. Implementations MUST ignore
--events with unrecognized `type` values.
-+Defined control types are `cancel_turn` and `log_follow` (§Logs).
-+Implementations MUST ignore events with unrecognized `type` values.
+ The agent answers a control frame with a telemetry frame of `kind`
+-`control_result`. Its `payload` carries the command's `type`, a `status` and
+-the frame's `requestId`, so the owner can match the answer to the command that
++`control_result`, except `log_follow`, which it answers with a `log` frame
++(§Logs). Its `payload` carries the command's `type`, a `status` and the
++frame's `requestId`, so the owner can match the answer to the command that
+ caused it and ignore answers to earlier ones. A sender that gets no answer
+ cannot tell a dropped frame from an offline or outdated agent, and SHOULD time
+ out.
+@@ -292,6 +294,54 @@ The result is a `control_result` telemetry frame with `channelId` null:
+ `status` is `ok` when every template was published, or `error`, with `error`
+ describing the failure and `events` holding the events published before it.
+ 
++#### `log_follow`
 +
-+### Logs
-+
-+An owner reads a running agent's harness log over this channel; there is no
-+other route to a remote agent's log. Nothing is sent unless the owner asks.
-+
-+The owner sends a control frame:
++Asks the agent to stream its harness log; see §Logs.
 +
 +```json
 +{
@@ -1142,13 +1165,19 @@ index 36adea04871c830e38717c1badf149150b7b781e..2a09f8287c35852f27b098495dd05c86
 +}
 +```
 +
-+`tail` (0–1000) is how many recent lines to send first. The agent MUST answer
-+every `log_follow` from its owner with one `log` event carrying up to `tail`
-+of its most recent lines, oldest first, dropping the oldest until the frame
-+fits; it answers with `"lines": []` when it has none, so the owner can tell
-+the agent supports logs. It then streams new lines as `log` events, at most
-+one per second, until 60 seconds pass without another `log_follow`. Owners
-+renew with `"tail": 0` (about every 30 seconds) for as long as they watch.
++### Logs
++
++An owner reads a running agent's harness log over this channel; there is no
++other route to a remote agent's log. Nothing is sent unless the owner asks.
++
++`tail` (0–1000) in a `log_follow` frame is how many recent lines to send
++first. The agent MUST answer every `log_follow` from its owner with one `log`
++event carrying up to `tail` of its most recent lines, oldest first, dropping
++the oldest until the frame fits; it answers with `"lines": []` when it has
++none, so the owner can tell the agent supports logs. It then streams new lines
++as `log` events, at most one per second, until 60 seconds pass without another
++`log_follow`. Owners renew with `"tail": 0` (about every 30 seconds) for as
++long as they watch.
 +
 +```json
 +{
@@ -1171,9 +1200,10 @@ index 36adea04871c830e38717c1badf149150b7b781e..2a09f8287c35852f27b098495dd05c86
 +`log` event, so the owner can mark the gap. A `log` event MAY arrive inside a
 +`batch` envelope. Lines MUST NOT contain decrypted observer payloads, keys, or
 +tokens. Clients SHOULD keep `log` events out of session transcripts.
- 
++
  ## Ephemerality Contract
  
+ - Relays MUST NOT persist kind 24200 events to any durable storage.
 diff --git a/docs/remote-agents.md b/docs/remote-agents.md
 index 56de86bade0fc8dfa830e91e370fdc52e3d1b85a..40cf8f1ab1470f4c8116736eaab4630fc59e7f17 100644
 --- a/docs/remote-agents.md

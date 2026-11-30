@@ -357,6 +357,7 @@ mod tests {
                 &owner.public_key().to_hex(),
                 publisher.clone(),
                 Some(&follows),
+                &|_| false,
             )
         };
 

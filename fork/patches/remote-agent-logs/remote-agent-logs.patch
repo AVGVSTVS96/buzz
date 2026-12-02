@@ -1,8 +1,8 @@
 diff --git a/crates/buzz-acp/src/lib.rs b/crates/buzz-acp/src/lib.rs
-index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049dbb19a14f 100644
+index 326468d66d9e3f0ce70e198b274edc06b2377b39..3d0a03a0818a1abcdbb94cb3700222edca7e2635 100644
 --- a/crates/buzz-acp/src/lib.rs
 +++ b/crates/buzz-acp/src/lib.rs
-@@ -10,6 +10,7 @@ mod edit_routing;
+@@ -12,6 +12,7 @@ mod edit_routing;
  mod engram_fetch;
  mod filter;
  mod isolated_execution;
@@ -10,7 +10,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
  mod observer;
  mod pool;
  mod pool_lifecycle;
-@@ -56,7 +57,7 @@ use pool_lifecycle::PoolLifecycle;
+@@ -58,7 +59,7 @@ use pool_lifecycle::PoolLifecycle;
  use queue::{CancelReason, EventQueue, FlushBatch, QueuedEvent, ThreadTags};
  use relay::{HarnessRelay, RelayEventPublisher};
  use tokio::sync::{mpsc, watch};
@@ -19,7 +19,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
  use uuid::Uuid;
  
  /// Check if argv[1] matches a subcommand name, before any clap parsing.
-@@ -1872,6 +1873,7 @@ async fn publish_relay_observer_event(
+@@ -1874,6 +1875,7 @@ async fn publish_relay_observer_event(
  /// Maximum age (seconds) for an observer control frame to be considered fresh.
  const OBSERVER_CONTROL_FRESHNESS_SECS: i64 = 300;
  
@@ -27,7 +27,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
  fn handle_relay_observer_control_event(
      keys: &nostr::Keys,
      event: nostr::Event,
-@@ -1879,6 +1881,7 @@ fn handle_relay_observer_control_event(
+@@ -1881,6 +1883,7 @@ fn handle_relay_observer_control_event(
      observer: Option<&observer::ObserverHandle>,
      owner_pubkey_hex: &str,
      event_publisher: RelayEventPublisher,
@@ -35,7 +35,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
      conversation_scoped: &dyn Fn(Uuid) -> bool,
  ) {
      // Defense-in-depth: verify signature even though the relay already checked.
-@@ -1936,6 +1939,16 @@ fn handle_relay_observer_control_event(
+@@ -1938,6 +1941,16 @@ fn handle_relay_observer_control_event(
                  event_publisher,
              );
          }
@@ -52,7 +52,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
          _ => {
              tracing::debug!(payload = %payload, "ignoring unknown observer control frame");
          }
-@@ -2893,12 +2906,15 @@ async fn tokio_main() -> Result<()> {
+@@ -2895,12 +2908,15 @@ async fn tokio_main() -> Result<()> {
  
      // Stdout is the ACP transport when buzz-acp is launched as an agent command.
      // Keep every harness diagnostic on stderr so logging can never corrupt NDJSON.
@@ -73,7 +73,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
          .init();
  
      let config = Config::from_cli().map_err(|e| anyhow::anyhow!("configuration error: {e}"))?;
-@@ -2939,7 +2955,7 @@ async fn tokio_main() -> Result<()> {
+@@ -2941,7 +2957,7 @@ async fn tokio_main() -> Result<()> {
          let _ = tx.send(());
      });
      let (ready_tx, mut ready_rx) = tokio::sync::oneshot::channel();
@@ -82,7 +82,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
      tokio::pin!(harness);
      let result = tokio::select! {
          biased;
-@@ -2953,6 +2969,7 @@ async fn tokio_main() -> Result<()> {
+@@ -2955,6 +2971,7 @@ async fn tokio_main() -> Result<()> {
  
  async fn run_harness(
      config: Config,
@@ -90,7 +90,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
      shutdown_tx: watch::Sender<()>,
      mut shutdown_rx: watch::Receiver<()>,
      startup_ready: tokio::sync::oneshot::Sender<()>,
-@@ -3079,6 +3096,7 @@ async fn run_harness(
+@@ -3081,6 +3098,7 @@ async fn run_harness(
      let mut relay_observer_control_rx = None;
      let mut relay_observer_publisher_task = None;
      let mut relay_observer_publisher = None;
@@ -98,7 +98,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
      if config.relay_observer {
          if let (Some(observer), Some(owner_pubkey_hex)) =
              (observer.clone(), owner_cache.pubkey.clone())
-@@ -3139,6 +3157,7 @@ async fn run_harness(
+@@ -3141,6 +3159,7 @@ async fn run_harness(
      if let Some((observer, publisher, keys, agent_pubkey, owner_pubkey, owner)) =
          relay_observer_publisher.take()
      {
@@ -106,7 +106,7 @@ index 3bf3eee88c1a72b9e9d0775c10883e8646663770..2e879a37937089f2c4762f74cb39049d
          relay_observer_publisher_task = Some(spawn_relay_observer_publisher(
              observer,
              publisher,
-@@ -3539,6 +3558,7 @@ async fn run_harness(
+@@ -3545,6 +3564,7 @@ async fn run_harness(
                                      observer.as_ref(),
                                      owner_hex,
                                      relay.event_publisher(),

@@ -5,6 +5,9 @@
 //! Provides [`StoredEvent`], filter matching, kind constants, and event
 //! verification. All other Buzz crates depend on this one.
 
+// Test code may use the production bans in clippy.toml.
+#![cfg_attr(test, allow(clippy::disallowed_methods, clippy::disallowed_macros))]
+
 /// NIP-AF Agent Files — path grammar, d-tag derivation, record and edit
 /// request/result bodies, envelope build/validate.
 pub mod agent_files;

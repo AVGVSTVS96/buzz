@@ -1,8 +1,8 @@
 diff --git a/crates/buzz-acp/src/lib.rs b/crates/buzz-acp/src/lib.rs
-index a5bf4f93cc14b44477d8c5e64d7f6298067e43e3..3bf3eee88c1a72b9e9d0775c10883e8646663770 100644
+index 997ac116a5b8ba66408875416354bec292a0b28f..326468d66d9e3f0ce70e198b274edc06b2377b39 100644
 --- a/crates/buzz-acp/src/lib.rs
 +++ b/crates/buzz-acp/src/lib.rs
-@@ -1506,7 +1506,7 @@ struct ObserverChunkKey {
+@@ -1508,7 +1508,7 @@ struct ObserverChunkKey {
      agent_index: Option<usize>,
  }
  
@@ -11,7 +11,7 @@ index a5bf4f93cc14b44477d8c5e64d7f6298067e43e3..3bf3eee88c1a72b9e9d0775c10883e86
  /// Leave headroom for the JSON envelope wrapping the text. This is a SOFT pre-flush
  /// of raw text below the hard cap; `fit_observer_event_to_budget` (the final ceiling,
  /// keyed to `OBSERVER_MAX_PLAINTEXT_LEN` in buzz-core/observer.rs:25) is what actually
-@@ -13380,4 +13380,81 @@ mod observer_payload_trim_tests {
+@@ -13386,4 +13386,81 @@ mod observer_payload_trim_tests {
          assert!(leaf.ends_with('…'));
          assert!(leaf.contains("[elided"));
      }

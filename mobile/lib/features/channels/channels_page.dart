@@ -1,3 +1,4 @@
+import '../../shared/outbox/text_outbox_store.dart';
 import '../../shared/widgets/section_state_chevron.dart';
 import 'channel_sections/section_show_more.dart';
 import 'channel_sections/pin_shortcuts.dart';
@@ -7,6 +8,7 @@ import '../../shared/emoji/emoji_picker.dart';
 import 'package:buzz/shared/widgets/feedback_snackbar.dart';
 
 import 'package:buzz/shared/widgets/adaptive_conversation_pane.dart';
+import 'package:buzz/shared/shortcuts/keyboard_shortcuts.dart';
 import 'channel_unread.dart';
 import 'channel_sections/collapsed_section_provider.dart';
 import 'channel_filter/channel_filter_activity.dart';
@@ -56,6 +58,8 @@ import '../../shared/community/paired_community_landing.dart';
 import '../../shared/community/community_membership_provider.dart';
 import '../../shared/widgets/app_list.dart';
 import 'channels_page/filters.dart';
+import 'channels_page/messages_activity.dart';
+import 'conversation_row_icon.dart';
 import '../../shared/widgets/app_list_card.dart';
 import '../../shared/widgets/app_list_card_item.dart';
 import '../../shared/widgets/sheet_action_section.dart';
@@ -156,6 +160,7 @@ class ChannelsPage extends HookConsumerWidget {
     this.soloSliver,
     this.newChannelAction,
     this.newDmAction,
+    this.conversationStepper,
     this.onInbox,
     this.communityInvitePageBuilder,
     this.communityAppearancePageBuilder,
@@ -173,7 +178,10 @@ class ChannelsPage extends HookConsumerWidget {
   final ValueNotifier<VoidCallback?>? newChannelAction;
   final ValueNotifier<VoidCallback?>? newDmAction;
 
-  /// Opens global search from the header.
+  /// Filled with how the keyboard steps through this list's conversations.
+  final ConversationStepperSlot? conversationStepper;
+
+  /// Opens global search from the header or the Messages list.
   final VoidCallback? onSearch;
 
   /// Opens the conversation inbox above the channel sections.
@@ -645,6 +653,7 @@ class ChannelsPage extends HookConsumerWidget {
         optionsKey: messages ? optionsKey : null,
         soloSliver: soloSliver,
         onInbox: onInbox,
+        onSearch: messages ? onSearch : null,
         onReadyChanged: (ready) => bodyReady.value = ready,
         channels: channels,
         channelsAsync: channelsAsync,
@@ -668,6 +677,7 @@ class ChannelsPage extends HookConsumerWidget {
           ]);
         },
         onSelectChannel: openChannel,
+        stepper: conversationStepper,
       ),
       builder: (context, frostProgress, child) => FrostedScaffold(
         navigationScrollOffset: largeMessagesTitle ? listDepth : null,

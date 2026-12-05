@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 179ee32a319bdef4248356ed5e44d8174b108cae..f9812cdddb15bd2f050548834ec2e3ea972523aa 100644
+index 3ee074fea9e59da32b22560b5cf645de2ec1c5cb..797d19eef49cba5fd967534aa3e7540b5136b347 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1316,6 +1316,7 @@ dependencies = [
+@@ -1325,6 +1325,7 @@ dependencies = [
   "git-sign-nostr",
   "hex",
   "httparse",
@@ -2314,10 +2314,10 @@ index 9d8d0c5fe99b8c4fd6286883971b52a3034e10d7..7027ce8fcdc025f9f902eff960f0852a
  pub mod agent_turn_metric;
  /// Channel and membership enums shared across crates.
 diff --git a/crates/buzz-db/src/store/media.rs b/crates/buzz-db/src/store/media.rs
-index 8a3c11fe663fe564c38492721ad299037f1e903f..594739ea3fc6fd3f476d8e4bfe4f45b9d80d1f47 100644
+index bb0ba7e0652a5a700181c40a23737df69ad84b3a..ace9a1e3f29cc69e5e0d805f23a32599bf8db376 100644
 --- a/crates/buzz-db/src/store/media.rs
 +++ b/crates/buzz-db/src/store/media.rs
-@@ -248,7 +248,7 @@ impl Db {
+@@ -252,7 +252,7 @@ impl Db {
                      let kind = event.kind.as_u16() as u32;
                      let tagged = event.tags.iter().any(|tag| matches!(tag.as_slice(), [name, value, ..] if name == "p" && value == &hex::encode(pubkey)));
                      let private_ok = (!kind::P_GATED_KINDS.contains(&kind) || tagged)
@@ -2326,7 +2326,7 @@ index 8a3c11fe663fe564c38492721ad299037f1e903f..594739ea3fc6fd3f476d8e4bfe4f45b9
                              || event.pubkey.as_bytes() == pubkey
                              || tagged);
                      if readable && private_ok && visible(event, pubkey) {
-@@ -451,6 +451,10 @@ pub(super) fn media_reference_query(
+@@ -456,6 +456,10 @@ pub(super) fn media_reference_query(
              .iter()
              .map(|kind| *kind as i32)
              .collect();
@@ -2337,7 +2337,7 @@ index 8a3c11fe663fe564c38492721ad299037f1e903f..594739ea3fc6fd3f476d8e4bfe4f45b9
          let shared: Vec<i32> = kind::SHARED_GATED_KINDS
              .iter()
              .map(|kind| *kind as i32)
-@@ -468,9 +472,9 @@ pub(super) fn media_reference_query(
+@@ -473,9 +477,9 @@ pub(super) fn media_reference_query(
              .push_bind(pubkey)
              .push(")");
          query
@@ -2351,7 +2351,7 @@ index 8a3c11fe663fe564c38492721ad299037f1e903f..594739ea3fc6fd3f476d8e4bfe4f45b9
              .push(" OR tags @> ")
              .push_bind(serde_json::json!([["p", hex::encode(pubkey)]]))
 diff --git a/crates/buzz-relay/src/api/bridge.rs b/crates/buzz-relay/src/api/bridge.rs
-index cd40f7bf9ab2a90ba3d0f134032775d60a494c9d..bc1cfe34df3305b950c55b5fab0854572e142088 100644
+index 8f192b277fdf8ef5d652ff7b224d1c6dc7b67e46..6ea15f178fa9ff8ac37402118aa71830aabf055b 100644
 --- a/crates/buzz-relay/src/api/bridge.rs
 +++ b/crates/buzz-relay/src/api/bridge.rs
 @@ -1816,10 +1816,10 @@ async fn query_member_events(
@@ -2367,7 +2367,7 @@ index cd40f7bf9ab2a90ba3d0f134032775d60a494c9d..bc1cfe34df3305b950c55b5fab085457
          ));
      }
      if !crate::handlers::req::author_only_filters_authorized(&filters, &authed_pubkey_hex) {
-@@ -2532,10 +2532,10 @@ async fn count_member_events(
+@@ -2544,10 +2544,10 @@ async fn count_member_events(
              "restricted: p-gated kinds require #p tag matching your pubkey",
          ));
      }
@@ -2381,7 +2381,7 @@ index cd40f7bf9ab2a90ba3d0f134032775d60a494c9d..bc1cfe34df3305b950c55b5fab085457
      }
      if !crate::handlers::req::author_only_filters_authorized(&filters, &authed_pubkey_hex) {
 diff --git a/crates/buzz-relay/src/handlers/count.rs b/crates/buzz-relay/src/handlers/count.rs
-index ace9718f318e5f149bf89132f736db9e1b9092db..d068ed07335ea55dbdcad7a88f0e129b6941c888 100644
+index 29439117a8a4b92bac7cc4a10c96b6fe2c297a26..920ccf448f8bd53ce4ebe214062bb27837b341a3 100644
 --- a/crates/buzz-relay/src/handlers/count.rs
 +++ b/crates/buzz-relay/src/handlers/count.rs
 @@ -52,10 +52,10 @@ pub async fn handle_count(
@@ -2760,7 +2760,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
      fn not_before_accepts_zero() {
          assert_eq!(validate_not_before("0"), Ok(0));
 diff --git a/crates/buzz-relay/src/handlers/req.rs b/crates/buzz-relay/src/handlers/req.rs
-index 9ebba77b72a1d1fc41331ce19af449f69ca50bed..fccbb241f552036788feb701ad4522c7cea21277 100644
+index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca445183beb2 100644
 --- a/crates/buzz-relay/src/handlers/req.rs
 +++ b/crates/buzz-relay/src/handlers/req.rs
 @@ -7,7 +7,7 @@ use tracing::{debug, warn};

@@ -1764,7 +1764,7 @@ index a8665b1c3bc9eb464017460f81a87fff5dfb7e59..ced234cc3b02eb3c459491bc463e44b6
  Regression gates: `otherSetupAgent.test.mjs`, `useKnownAgentPubkeys.test.mjs`,
  `buildMentionCandidates.test.mjs`, `MentionAutocomplete.test.mjs`, and
 diff --git a/docs/remote-agents.md b/docs/remote-agents.md
-index 40cf8f1ab1470f4c8116736eaab4630fc59e7f17..7a387cda704e0136b215eecd34f35bcc4b9e3e8e 100644
+index 9933d3f3500970b172a346ac740501e43848b943..36dfda043c297b8ee2763a4176976e7646ab7a25 100644
 --- a/docs/remote-agents.md
 +++ b/docs/remote-agents.md
 @@ -130,7 +130,10 @@ bind at the same layer. Three contracts, nested:

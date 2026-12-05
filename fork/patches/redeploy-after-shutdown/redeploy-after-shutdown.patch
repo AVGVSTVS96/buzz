@@ -157,7 +157,7 @@ index 947b6300fbff72104d4871b4b3e29392e989be67..9ed961bdb884968ab3f50f9dc4ba4181
 +  ).toEqual([]);
 +});
 diff --git a/docs/agent-availability.md b/docs/agent-availability.md
-index 826bc66746244c55f82226bbdcb0325c03b040b2..62fffd0353954df8071ff81c29f6d9ee8e1a1b9a 100644
+index 3ddf617181c08a3cfe1fe3399b732192d54c2ad1..521ea2ce1f1f60f6b69a0f1f5117586c2d59bdd1 100644
 --- a/docs/agent-availability.md
 +++ b/docs/agent-availability.md
 @@ -20,7 +20,12 @@ successful snapshot retry. No per-row polling is needed, and

@@ -1205,7 +1205,7 @@ index 4fbafdbc1c658eb64cd018c156a6c9b0eb43f8c6..cb979692dc8b62d4530cf1e8a4517c6f
  
  - Relays MUST NOT persist kind 24200 events to any durable storage.
 diff --git a/docs/remote-agents.md b/docs/remote-agents.md
-index 56de86bade0fc8dfa830e91e370fdc52e3d1b85a..40cf8f1ab1470f4c8116736eaab4630fc59e7f17 100644
+index 171aae0585b14d5c01fe8ee2bdff7606b3700f6e..9933d3f3500970b172a346ac740501e43848b943 100644
 --- a/docs/remote-agents.md
 +++ b/docs/remote-agents.md
 @@ -94,7 +94,9 @@ The defining constraint, stated as a design axiom:

@@ -2,9 +2,9 @@
 format: patch-md/v0.1
 id: connect-remote-agent
 summary: Owners connect an agent that runs elsewhere by its public key, see it under Running elsewhere, and can stop its turns.
-baseline: 4e1b301ce6437bf09cb4cdf1dbdeed6480fdbbd5
+baseline: f6ed6aeec4bd95675afc2a914c69a29039f9190d
 patch_file: connect-remote-agent.patch
-patch_sha256: af8ed363c5c00153ccc7c6e10c296af10f44422cbe7ccaee8c1432d62a98b2eb
+patch_sha256: ec790490506a8dd268be0e7c29df0053b5d25e670c030c922d318510d21d736c
 ---
 
 ## Intent

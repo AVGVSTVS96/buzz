@@ -2,9 +2,9 @@
 format: patch-md/v0.1
 id: redeploy-after-shutdown
 summary: Owners can deploy a remote agent again after shutting it down.
-baseline: 4e1b301ce6437bf09cb4cdf1dbdeed6480fdbbd5
+baseline: f6ed6aeec4bd95675afc2a914c69a29039f9190d
 patch_file: redeploy-after-shutdown.patch
-patch_sha256: 2e1c848c6341871466fecbc20ad1c360e37e2ae78685a274f1d0f3d9accee2e9
+patch_sha256: 9d179569ddc22842b0c8ff938366fcb762117e4b09d982b081410ba87295e36a
 ---
 
 ## Intent

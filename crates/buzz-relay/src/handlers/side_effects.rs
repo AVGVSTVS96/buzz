@@ -434,6 +434,18 @@ pub async fn handle_side_effects(
 /// the target exists.
 pub(crate) const DELETION_TARGET_DENIED: &str = "deletion target not found or not deletable by you";
 
+/// Kinds that no NIP-09 `kind:5` deletion request may touch, whoever sends it.
+/// Denied with [`DELETION_TARGET_DENIED`] before any authority or privacy-tag
+/// diagnostic so callers cannot learn whether a target exists or what kind it
+/// has.
+fn undeletable_by_request(kind: u32) -> bool {
+    matches!(
+        kind,
+        KIND_VERIFIED_PROFILE
+            | buzz_core::kind::KIND_SCHEDULE_INSTRUCTION
+            | buzz_core::kind::KIND_SCHEDULE_STATUS
+    )
+}
 /// The kind 5 target `target_id`, including a soft-deleted one, when `actor`
 /// is its effective author or that author's owning human; `None` when the
 /// target is missing or `actor` has no authority over it.
@@ -453,8 +465,9 @@ pub(crate) async fn authorized_standard_deletion_target(
     else {
         return Ok(None);
     };
-    // The profile's p tag names its subject, not an author with deletion rights.
-    if event_kind_u32(&target.event) == KIND_VERIFIED_PROFILE {
+    // The profile's p tag names its subject, not an author with deletion rights;
+    // NIP-09 deletion requests never reach NIP-SL schedule instructions or statuses.
+    if undeletable_by_request(event_kind_u32(&target.event)) {
         return Ok(None);
     }
     let author = effective_message_author(&target.event, &state.relay_keypair.public_key());
@@ -533,7 +546,7 @@ pub async fn validate_standard_deletion_event(
             return Err(anyhow::anyhow!("invalid a-tag format"));
         }
         if let Ok(target_kind) = parts[0].parse() {
-            if target_kind == KIND_VERIFIED_PROFILE {
+            if undeletable_by_request(target_kind) {
                 anyhow::bail!(DELETION_TARGET_DENIED);
             }
             check_deletion_privacy_k_tag(event, target_kind)?;
@@ -663,9 +676,10 @@ pub async fn validate_admin_event(
     // Its initial members get the third-party add check a kind:9000 would.
     if kind == 9007 {
         let members = initial_members(event)?;
+        let group = create_channel_type(event)? == buzz_db::channel::ChannelType::Group;
         // Ingest confirms a resend of a stored create without writing anything,
         // so a policy changed since then must not refuse it.
-        if members.is_empty()
+        if (members.is_empty() && !group)
             || state
                 .db
                 .get_event_by_id_for_event_write(
@@ -678,6 +692,13 @@ pub async fn validate_admin_event(
             return Ok(());
         }
         let actor_bytes = event.pubkey.to_bytes().to_vec();
+        if group {
+            // The creator becomes the group's owner, so they must be a
+            // person too.
+            let mut people = members.clone();
+            people.push(actor_bytes.clone());
+            super::groups::require_people(state, tenant.community(), &people).await?;
+        }
         for member in members {
             if let Some((policy, owner)) = state
                 .db
@@ -933,6 +954,14 @@ pub async fn validate_admin_event(
                 labels.map_err(|e| anyhow::anyhow!("{e}"))?;
             }
 
+            // A group stays open, listed and permanent with admin_adds on.
+            // Its type never changes, so this needs no lock.
+            if super::groups::is_group(&channel.channel_type) {
+                if let Some(error) = super::groups::tag_error(event) {
+                    anyhow::bail!(error);
+                }
+            }
+
             // name/about/archived/visibility/ttl/labels/join_role/unlisted/
             // admin_adds require owner/admin; topic/purpose allow any member who may
             // post; auto_join was decided above by relay role, so an event
@@ -1129,6 +1158,38 @@ pub async fn emit_system_message(
 
     fan_out_system_message(tenant, state, channel_id, &event).await;
     Ok(())
+}
+
+/// Emit a kind:40099 notice that someone joined, left or was removed, unless
+/// the channel is a group (`group`). A group's roster is its kind:39002, and
+/// the kind:9000, 9001 and 9022 events that changed it stay readable by
+/// `#h`, so a group's add and removal history is visible either way. A group
+/// keeps no member notices; its history holds only the events that manage it.
+pub(crate) async fn emit_member_notice(
+    tenant: &TenantContext,
+    state: &Arc<AppState>,
+    channel_id: Uuid,
+    group: bool,
+    content: serde_json::Value,
+    created_at: chrono::DateTime<chrono::Utc>,
+) -> anyhow::Result<()> {
+    if group {
+        return Ok(());
+    }
+    emit_system_message(tenant, state, channel_id, content, created_at).await
+}
+
+/// Whether channel `channel_id` is a group, for a caller without its row.
+pub(crate) async fn channel_is_group(
+    tenant: &TenantContext,
+    state: &Arc<AppState>,
+    channel_id: Uuid,
+) -> anyhow::Result<bool> {
+    Ok(state
+        .db
+        .channel_type_of(Scope::Channel(tenant.community(), channel_id))
+        .await?
+        .is_some_and(|t| super::groups::is_group(&t)))
 }
 
 /// Sign a kind:40099 system message for `channel_id` with the relay keypair.
@@ -1995,12 +2056,14 @@ pub(crate) async fn validate_put_user(
         .await?;
     let join_role = buzz_db::channel::ChannelJoinRole::parse_fail_closed(&channel.join_role);
     let admin_adds = channel.admin_adds;
+    let group = super::groups::is_group(&channel.channel_type);
 
     // A third-party add also checks the target's channel_add_policy. Read
-    // every third party's policy in one query, before deciding anyone.
+    // every third party's policy in one query, before deciding anyone. A
+    // group also reads everyone's, since nobody in it may be an agent.
     let policy_keys: Vec<Vec<u8>> = targets
         .iter()
-        .filter(|target| target.pubkey != actor_bytes)
+        .filter(|target| group || target.pubkey != actor_bytes)
         .map(|target| target.pubkey.clone())
         .collect();
     let policies = state
@@ -2017,6 +2080,15 @@ pub(crate) async fn validate_put_user(
     // elevated role.
     let mut checked = Vec::with_capacity(targets.len());
     for target in targets {
+        if group {
+            let owner = policies
+                .get(&target.pubkey)
+                .and_then(|(_, owner)| owner.as_deref());
+            if let Some(error) = super::groups::put_error(target.role, owner) {
+                checked.push((target, Some(error.to_owned())));
+                continue;
+            }
+        }
         let actor_role: Option<MemberRole> = members
             .iter()
             .find(|m| m.pubkey == actor_bytes)
@@ -2221,6 +2293,8 @@ pub(crate) async fn persist_put_user(
         None
     };
 
+    // A group gets no "joined" notices. An unknown type skips them too.
+    let group = channel_type.as_deref().is_none_or(super::groups::is_group);
     for (target, result) in allowed.iter().zip(results) {
         let put = match result {
             Ok(put) => put,
@@ -2237,10 +2311,11 @@ pub(crate) async fn persist_put_user(
             // missed the first one.
             Some(prior) if prior == put.member.role => report.already_member.push(target_hex),
             prior => {
-                if let Err(e) = emit_system_message(
+                if let Err(e) = emit_member_notice(
                     tenant,
                     state,
                     channel_id,
+                    group,
                     serde_json::json!({
                         "type": "member_joined",
                         "actor": actor_hex,
@@ -2343,19 +2418,25 @@ pub(crate) async fn persist_remove_user(
     } else {
         "member_removed"
     };
-    if let Err(e) = emit_system_message(
-        tenant,
-        state,
-        channel_id,
-        serde_json::json!({
-            "type": msg_type,
-            "actor": actor_hex,
-            "target": target_hex,
-        }),
-        chrono::Utc::now(),
-    )
-    .await
-    {
+    let group = channel_is_group(tenant, state, channel_id).await;
+    if let Err(e) = match group {
+        Ok(group) => {
+            emit_member_notice(
+                tenant,
+                state,
+                channel_id,
+                group,
+                serde_json::json!({
+                    "type": msg_type,
+                    "actor": actor_hex,
+                    "target": target_hex,
+                }),
+                chrono::Utc::now(),
+            )
+            .await
+        }
+        Err(e) => Err(e),
+    } {
         warn!(channel = %channel_id, error = %e, "removal system message failed");
     }
 
@@ -2664,6 +2745,31 @@ pub(crate) fn channel_labels_from_tags(
     }
 }
 
+/// The channel type a kind:9007 asks for: `stream` without a `channel_type`
+/// tag. Ingest, the pre-storage checks and the create all read the type
+/// here, so they cannot disagree about it; a bare or repeated `channel_type`
+/// tag is refused rather than read one way in one place and another way in
+/// the next (a group create that one check took for a stream would skip the
+/// group rules).
+pub(crate) fn create_channel_type(event: &Event) -> anyhow::Result<buzz_db::channel::ChannelType> {
+    let mut tags = event
+        .tags
+        .iter()
+        .filter(|tag| tag.kind().to_string() == "channel_type");
+    let Some(tag) = tags.next() else {
+        return Ok(buzz_db::channel::ChannelType::Stream);
+    };
+    if tags.next().is_some() {
+        anyhow::bail!("a channel create may carry only one channel_type tag");
+    }
+    let value = tag
+        .content()
+        .ok_or_else(|| anyhow::anyhow!("channel_type tag must have a value"))?;
+    value
+        .parse()
+        .map_err(|_| anyhow::anyhow!("unknown channel_type: {value}"))
+}
+
 /// A kind:9007 `["<name>", "true"|"false"]` setting, such as `unlisted`
 /// (whether a new channel starts out of channel listings for non-members) or
 /// `admin_adds` (whether only owners and admins may add people). A missing
@@ -2779,11 +2885,7 @@ async fn handle_create_group(
 ) -> anyhow::Result<()> {
     let name =
         extract_tag_value(event, "name").ok_or_else(|| anyhow::anyhow!("missing name tag"))?;
-    let channel_type_str =
-        extract_tag_value(event, "channel_type").unwrap_or_else(|| "stream".to_string());
-    let channel_type: buzz_db::channel::ChannelType = channel_type_str
-        .parse()
-        .map_err(|_| anyhow::anyhow!("invalid channel_type: {channel_type_str}"))?;
+    let channel_type = create_channel_type(event)?;
     let visibility: buzz_db::channel::ChannelVisibility =
         match extract_tag_value(event, "visibility") {
             Some(visibility_str) => visibility_str
@@ -2800,7 +2902,12 @@ async fn handle_create_group(
         .map_err(|e| anyhow::anyhow!("{e}"))?
         .unwrap_or_default();
     let unlisted = create_flag_from_tags(event, "unlisted")?;
-    let admin_adds = create_flag_from_tags(event, "admin_adds")?;
+    let admin_adds = super::groups::create_admin_adds(
+        channel_type,
+        event,
+        create_flag_from_tags(event, "admin_adds")?,
+    )
+    .map_err(|e| anyhow::anyhow!(e))?;
 
     // Ingest already created the channel named by the h tag, in the same
     // commit as this event. Fetch it rather than creating a duplicate.
@@ -2899,12 +3006,14 @@ async fn handle_create_group(
     } else {
         Vec::new()
     };
+    let group = channel_type == buzz_core::channel::ChannelType::Group;
     for member in members {
         state.invalidate_membership(tenant, channel.id, &member);
-        if let Err(e) = emit_system_message(
+        if let Err(e) = emit_member_notice(
             tenant,
             state,
             channel.id,
+            group,
             serde_json::json!({
                 "type": "member_joined",
                 "actor": actor_hex,
@@ -2947,7 +3056,8 @@ async fn handle_delete_group(
     let actor_bytes = event.pubkey.to_bytes().to_vec();
 
     // Soft-delete the channel, capturing its members under the same lock so a
-    // concurrent join is either included or refused.
+    // concurrent join is either included or refused (and cancelling any pending
+    // NIP-SL scheduled sends for this channel).
     let deleted = state
         .db
         .soft_delete_channel_capturing_members(Scope::Channel(tenant.community(), channel_id))
@@ -2973,6 +3083,9 @@ async fn handle_delete_group(
     // Deleted channel: clear both membership and accessible-channels caches.
     // Stale is_member=true entries would bypass the DB's deleted_at guard.
     state.invalidate_channel_deleted(tenant);
+    if deleted.is_some() {
+        state.notify_scheduled_send_wake();
+    }
 
     // Notify every member only after the delete and discovery cleanup, so a
     // client that re-reads on the notice no longer sees the channel. The
@@ -3404,10 +3517,12 @@ async fn handle_leave_request(
     disable_departed_member_workflows(tenant, state, channel_id, &actor_bytes).await;
 
     let actor_hex = hex::encode(&actor_bytes);
-    emit_system_message(
+    let group = channel_is_group(tenant, state, channel_id).await?;
+    emit_member_notice(
         tenant,
         state,
         channel_id,
+        group,
         serde_json::json!({
             "type": "member_left",
             "actor": actor_hex,
@@ -3522,6 +3637,10 @@ async fn handle_a_tag_deletion(
         // kind:30350 revocation is exclusively a higher-generation inactive replacement.
         super::push_lease::KIND_PUSH_LEASE => {
             tracing::debug!(d_tag, "NIP-09 deletion ignored for push lease");
+        }
+        // NIP-SL: kind:5 never deletes or modifies schedule instructions or statuses.
+        buzz_core::kind::KIND_SCHEDULE_INSTRUCTION | buzz_core::kind::KIND_SCHEDULE_STATUS => {
+            tracing::debug!(d_tag, kind = kind_num, "NIP-09 deletion ignored for NIP-SL");
         }
         buzz_core::kind::KIND_WORKFLOW_DEF => {
             // Workflow deletion belongs to the atomic persistence path in ingest.
@@ -3735,10 +3854,13 @@ async fn plan_standard_deletion_targets(
         else {
             continue;
         };
-        if u32::from(target.event.kind.as_u16()) == super::push_lease::KIND_PUSH_LEASE {
+        let target_kind = u32::from(target.event.kind.as_u16());
+        if target_kind == super::push_lease::KIND_PUSH_LEASE || undeletable_by_request(target_kind)
+        {
             tracing::debug!(
                 target_id = %hex::encode(&target_id),
-                "NIP-09 deletion ignored for push lease"
+                kind = target_kind,
+                "NIP-09 deletion ignored for protected kind"
             );
             continue;
         }
@@ -4870,23 +4992,38 @@ pub async fn persist_dm_message(
     channel_id: Uuid,
     thread_meta: Option<buzz_db::event::ThreadMetadataParams<'_>>,
 ) -> anyhow::Result<(StoredEvent, bool, Vec<StoredEvent>)> {
-    let author = effective_message_author(event, &state.relay_keypair.public_key());
     let mut tx = state
         .db
         .begin_event_write_transaction(buzz_db::WriteScope::Channel(tenant.community(), channel_id))
         .await?;
+    let stored =
+        persist_dm_message_in_transaction(&mut tx, state, event, channel_id, thread_meta).await?;
+    tx.commit().await?;
+    Ok(stored)
+}
+
+/// The body of [`persist_dm_message`] on a caller-owned transaction, for a
+/// caller that commits related writes with the message. The caller owns
+/// commit or rollback.
+pub(crate) async fn persist_dm_message_in_transaction(
+    tx: &mut buzz_db::CommunityTx,
+    state: &Arc<AppState>,
+    event: &Event,
+    channel_id: Uuid,
+    thread_meta: Option<buzz_db::event::ThreadMetadataParams<'_>>,
+) -> anyhow::Result<(StoredEvent, bool, Vec<StoredEvent>)> {
+    let author = effective_message_author(event, &state.relay_keypair.public_key());
     // Agent-only coordination (`audience: agents`) does not resurface a DM.
     let agents_only = event.tags.iter().any(|tag| {
         let tag = tag.as_slice();
         tag.first().map(String::as_str) == Some("audience")
             && tag.get(1).map(String::as_str) == Some("agents")
     });
-    let hidden =
-        !agents_only && buzz_db::dm::lock_dm_for_unhide(&mut tx, channel_id, &author).await?;
+    let hidden = !agents_only && buzz_db::dm::lock_dm_for_unhide(tx, channel_id, &author).await?;
     #[cfg(test)]
     notice_barrier::reached(channel_id, event.id.as_bytes()).await;
     let (stored, inserted) = buzz_db::event::insert_event_with_thread_metadata_in_transaction(
-        &mut tx,
+        tx,
         event,
         Some(channel_id),
         thread_meta,
@@ -4894,11 +5031,10 @@ pub async fn persist_dm_message(
     .await?;
     let mut snapshots = Vec::new();
     if hidden && inserted {
-        for viewer in buzz_db::dm::unhide_dm_for_recipients(&mut tx, channel_id, &author).await? {
-            snapshots.push(write_dm_visibility_snapshot(&mut tx, state, &viewer).await?);
+        for viewer in buzz_db::dm::unhide_dm_for_recipients(tx, channel_id, &author).await? {
+            snapshots.push(write_dm_visibility_snapshot(tx, state, &viewer).await?);
         }
     }
-    tx.commit().await?;
     Ok((stored, inserted, snapshots))
 }
 

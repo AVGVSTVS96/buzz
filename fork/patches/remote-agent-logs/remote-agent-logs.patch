@@ -1116,7 +1116,7 @@ index 67a6d377d284666d7721882152e9aa8320c5f3cf..12497c6f4ca60896f46f6570f5336dc3
 +  });
 +}
 diff --git a/docs/nips/NIP-AO.md b/docs/nips/NIP-AO.md
-index 4fbafdbc1c658eb64cd018c156a6c9b0eb43f8c6..cb979692dc8b62d4530cf1e8a4517c6ffa9dd4df 100644
+index 5faab211389164433c9a87df307f046ac42d1ee6..a34fd6dadbf24449cdcdddd734f857c65de64a80 100644
 --- a/docs/nips/NIP-AO.md
 +++ b/docs/nips/NIP-AO.md
 @@ -112,6 +112,7 @@ Unknown `kind` values MUST be ignored.

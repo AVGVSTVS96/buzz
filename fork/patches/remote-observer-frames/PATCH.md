@@ -2,7 +2,7 @@
 format: patch-md/v0.1
 id: remote-observer-frames
 summary: Observer frames near the NIP-AO size limit reach the owner instead of failing NIP-44 encryption and vanishing from Activity.
-baseline: b0aa8600c7b115768379d8faf5552484f20b8131
+baseline: 2126845008695be4507a011170735fea1e2509e7
 patch_file: remote-observer-frames.patch
 patch_sha256: a4ebbe8c6df2458b2e8aba530d2b1b58295ebba114a05ab7afa600fdca93144f
 ---

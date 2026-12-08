@@ -2,9 +2,9 @@
 format: patch-md/v0.1
 id: agent-files
 summary: Agents share chosen files with their owner, who browses them in Desktop and proposes edits the agent applies or refuses.
-baseline: f6ed6aeec4bd95675afc2a914c69a29039f9190d
+baseline: b0aa8600c7b115768379d8faf5552484f20b8131
 patch_file: agent-files.patch
-patch_sha256: 65de317e44988ba9a3c1e1297d523a638caaca252abe9789adfd34f6a2f389df
+patch_sha256: 7eec697c9eb70c2fdeed8128f9574ab6190323a1f225f7ef1d1c52b6d1f14f81
 ---
 
 ## Intent

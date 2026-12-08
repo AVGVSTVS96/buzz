@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 3ee074fea9e59da32b22560b5cf645de2ec1c5cb..797d19eef49cba5fd967534aa3e7540b5136b347 100644
+index cb2d99f8235fd114b59465a5f560483521c2cb2b..61f635eef9db54af1390541d679cb10f683d4812 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -1325,6 +1325,7 @@ dependencies = [
@@ -2351,7 +2351,7 @@ index bb0ba7e0652a5a700181c40a23737df69ad84b3a..ace9a1e3f29cc69e5e0d805f23a32599
              .push(" OR tags @> ")
              .push_bind(serde_json::json!([["p", hex::encode(pubkey)]]))
 diff --git a/crates/buzz-relay/src/api/bridge.rs b/crates/buzz-relay/src/api/bridge.rs
-index 8f192b277fdf8ef5d652ff7b224d1c6dc7b67e46..6ea15f178fa9ff8ac37402118aa71830aabf055b 100644
+index 3f157661b9007530bd4fd114ee5aa28d13e16a2c..085fbcc65e40c992c51433eed649231d8d56630e 100644
 --- a/crates/buzz-relay/src/api/bridge.rs
 +++ b/crates/buzz-relay/src/api/bridge.rs
 @@ -1816,10 +1816,10 @@ async fn query_member_events(
@@ -2367,7 +2367,7 @@ index 8f192b277fdf8ef5d652ff7b224d1c6dc7b67e46..6ea15f178fa9ff8ac37402118aa71830
          ));
      }
      if !crate::handlers::req::author_only_filters_authorized(&filters, &authed_pubkey_hex) {
-@@ -2544,10 +2544,10 @@ async fn count_member_events(
+@@ -2541,10 +2541,10 @@ async fn count_member_events(
              "restricted: p-gated kinds require #p tag matching your pubkey",
          ));
      }
@@ -2381,7 +2381,7 @@ index 8f192b277fdf8ef5d652ff7b224d1c6dc7b67e46..6ea15f178fa9ff8ac37402118aa71830
      }
      if !crate::handlers::req::author_only_filters_authorized(&filters, &authed_pubkey_hex) {
 diff --git a/crates/buzz-relay/src/handlers/count.rs b/crates/buzz-relay/src/handlers/count.rs
-index 29439117a8a4b92bac7cc4a10c96b6fe2c297a26..920ccf448f8bd53ce4ebe214062bb27837b341a3 100644
+index 9d0a3b6aa12ca2d26b9466ed183ee4f53446c395..12b10c249ab9ee4fe774ef1b40d94d39f47fdad9 100644
 --- a/crates/buzz-relay/src/handlers/count.rs
 +++ b/crates/buzz-relay/src/handlers/count.rs
 @@ -52,10 +52,10 @@ pub async fn handle_count(
@@ -2398,7 +2398,7 @@ index 29439117a8a4b92bac7cc4a10c96b6fe2c297a26..920ccf448f8bd53ce4ebe214062bb278
          access.deny("engram_gated");
          return;
 diff --git a/crates/buzz-relay/src/handlers/ingest.rs b/crates/buzz-relay/src/handlers/ingest.rs
-index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345e5c62508 100644
+index 7288b974441ed18902eb8fb3da9f08c4bcddab56..e5d7303a5df217a4cf24fda50dbd1eaa14edabee 100644
 --- a/crates/buzz-relay/src/handlers/ingest.rs
 +++ b/crates/buzz-relay/src/handlers/ingest.rs
 @@ -12,9 +12,10 @@ use uuid::Uuid;
@@ -2444,7 +2444,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
              // NIP-ER event reminders are addressed by (pubkey, kind, d_tag); never channel-scoped.
              | KIND_EVENT_REMINDER
              // Agent profile (10100): user-owned replaceable, keyed by pubkey.
-@@ -1664,8 +1673,9 @@ fn validate_diff_event(event: &Event) -> Result<(), String> {
+@@ -1679,8 +1688,9 @@ fn validate_diff_event(event: &Event) -> Result<(), String> {
      Ok(())
  }
  
@@ -2456,7 +2456,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
  ///
  /// We deliberately do this here (not in the d-tag length check downstream)
  /// because a malformed envelope can otherwise *replace* a valid head in
-@@ -1677,6 +1687,11 @@ fn validate_diff_event(event: &Event) -> Result<(), String> {
+@@ -1692,6 +1702,11 @@ fn validate_diff_event(event: &Event) -> Result<(), String> {
  ///
  /// Content is opaque NIP-44 ciphertext; we do not parse it.
  fn validate_engram_envelope(event: &Event) -> Result<(), String> {
@@ -2468,7 +2468,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
      let mut d_tags: Vec<&str> = Vec::new();
      let mut p_tags: Vec<&str> = Vec::new();
      for tag in event.tags.iter() {
-@@ -1692,13 +1707,13 @@ fn validate_engram_envelope(event: &Event) -> Result<(), String> {
+@@ -1707,13 +1722,13 @@ fn validate_engram_envelope(event: &Event) -> Result<(), String> {
      }
      if d_tags.len() != 1 {
          return Err(format!(
@@ -2484,7 +2484,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
              p_tags.len()
          ));
      }
-@@ -1708,7 +1723,7 @@ fn validate_engram_envelope(event: &Event) -> Result<(), String> {
+@@ -1723,7 +1738,7 @@ fn validate_engram_envelope(event: &Event) -> Result<(), String> {
              .bytes()
              .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
      {
@@ -2493,7 +2493,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
      }
      let p = p_tags[0];
      // Lowercase-only: readers query `#p` with `owner.to_hex()` (lowercase) and
-@@ -1720,16 +1735,88 @@ fn validate_engram_envelope(event: &Event) -> Result<(), String> {
+@@ -1735,16 +1750,88 @@ fn validate_engram_envelope(event: &Event) -> Result<(), String> {
              .bytes()
              .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
      {
@@ -2584,7 +2584,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
  /// Enforce the `shared`-tag shape shared by every kind in
  /// [`buzz_core::kind::SHARED_GATED_KINDS`]: at most one `shared` tag, and if
  /// present it must be exactly `["shared", "true"]`.
-@@ -3282,11 +3369,16 @@ async fn ingest_event_inner(
+@@ -3301,11 +3388,16 @@ async fn ingest_event_inner(
          validate_diff_event(&event).map_err(|e| IngestError::Rejected(format!("invalid: {e}")))?;
      }
  
@@ -2602,7 +2602,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
      if kind_u32 == KIND_AGENT_TURN_METRIC {
          validate_agent_turn_metric_envelope(&event)
              .map_err(|e| IngestError::Rejected(format!("invalid: {e}")))?;
-@@ -5064,6 +5156,9 @@ mod postgres_tests {
+@@ -5106,6 +5198,9 @@ mod postgres_tests {
              KIND_EMOJI_LIST,
              KIND_EMOJI_ENTRY,
              KIND_AGENT_ENGRAM,
@@ -2612,7 +2612,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
              KIND_AGENT_PROFILE,
              KIND_PERSONA,
              KIND_TEAM,
-@@ -5115,6 +5210,27 @@ mod postgres_tests {
+@@ -5157,6 +5252,27 @@ mod postgres_tests {
          );
      }
  
@@ -2640,7 +2640,7 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
      #[test]
      fn nip51_and_nip65_lists_are_global_only() {
          for kind in [
-@@ -5582,6 +5698,118 @@ mod postgres_tests {
+@@ -5662,6 +5778,118 @@ mod postgres_tests {
          assert!(err.contains("base64"), "got: {err}");
      }
  
@@ -2760,16 +2760,16 @@ index af386f288c31b6070f5a685de1fc0358026576ea..67a22a5ae2b7ca14666b1c769038d345
      fn not_before_accepts_zero() {
          assert_eq!(validate_not_before("0"), Ok(0));
 diff --git a/crates/buzz-relay/src/handlers/req.rs b/crates/buzz-relay/src/handlers/req.rs
-index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca445183beb2 100644
+index 4e8982aed1a5d17c05dee0fb8fa58f3ac746c7fa..c4c50876dff673410265cf26839c9d24192a1028 100644
 --- a/crates/buzz-relay/src/handlers/req.rs
 +++ b/crates/buzz-relay/src/handlers/req.rs
 @@ -7,7 +7,7 @@ use tracing::{debug, warn};
  
  use buzz_core::filter::filters_match;
  use buzz_core::kind::{
--    is_unshared_gated_event, AUTHOR_ONLY_KINDS, KIND_AGENT_ENGRAM, KIND_DELETION,
-+    is_unshared_gated_event, AGENT_PAIR_KINDS, AUTHOR_ONLY_KINDS, KIND_DELETION,
-     KIND_HUDDLE_LIVENESS, P_GATED_KINDS, RESULT_GATED_KINDS, SHARED_GATED_KINDS,
+-    is_unshared_gated_event, AUTHOR_ONLY_KINDS, KIND_AGENT_ENGRAM, KIND_HUDDLE_LIVENESS,
++    is_unshared_gated_event, AGENT_PAIR_KINDS, AUTHOR_ONLY_KINDS, KIND_HUDDLE_LIVENESS,
+     P_GATED_KINDS, RESULT_GATED_KINDS, SHARED_GATED_KINDS,
  };
  use buzz_core::tenant::TenantContext;
 @@ -389,11 +389,11 @@ pub async fn handle_admitted_req(
@@ -2786,7 +2786,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
                  &conn,
                  &state,
              )
-@@ -1991,28 +1991,29 @@ pub(crate) fn p_gated_filters_authorized(filters: &[Filter], authed_pubkey_hex:
+@@ -1987,28 +1987,29 @@ pub(crate) fn p_gated_filters_authorized(filters: &[Filter], authed_pubkey_hex:
      })
  }
  
@@ -2828,7 +2828,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      let p_tag = nostr::SingleLetterTag::lowercase(nostr::Alphabet::P);
      filters.iter().all(|filter| {
          // Specific-event lookups don't fish.
-@@ -2020,11 +2021,11 @@ pub(crate) fn engram_filters_authorized(filters: &[Filter], authed_pubkey_hex: &
+@@ -2016,11 +2017,11 @@ pub(crate) fn engram_filters_authorized(filters: &[Filter], authed_pubkey_hex: &
              return true;
          }
  
@@ -2845,7 +2845,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
              return true;
          }
  
-@@ -2195,6 +2196,10 @@ pub(crate) fn author_only_filters_authorized(filters: &[Filter], authed_pubkey_h
+@@ -2175,6 +2176,10 @@ pub(crate) fn author_only_filters_authorized(filters: &[Filter], authed_pubkey_h
  #[cfg(test)]
  mod tests {
      use super::*;
@@ -2856,7 +2856,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      use nostr::{Alphabet, Filter, SingleLetterTag};
  
      /// Each channel pin on a history query maps to the scope that names it.
-@@ -4101,7 +4106,7 @@ mod tests {
+@@ -4066,7 +4071,7 @@ mod tests {
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .author(nostr::PublicKey::from_hex(&agent).unwrap())
              .custom_tags(p_tag, [&owner]);
@@ -2865,7 +2865,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4113,7 +4118,7 @@ mod tests {
+@@ -4078,7 +4083,7 @@ mod tests {
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .author(nostr::PublicKey::from_hex(&agent).unwrap())
              .custom_tags(p_tag, [&owner]);
@@ -2874,7 +2874,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4124,7 +4129,7 @@ mod tests {
+@@ -4089,7 +4094,7 @@ mod tests {
          let f = Filter::new()
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .custom_tags(p_tag, [&owner]);
@@ -2883,7 +2883,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4136,7 +4141,7 @@ mod tests {
+@@ -4101,7 +4106,7 @@ mod tests {
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .author(nostr::PublicKey::from_hex(&agent).unwrap())
              .custom_tags(p_tag, [&owner]);
@@ -2892,7 +2892,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4144,7 +4149,7 @@ mod tests {
+@@ -4109,7 +4114,7 @@ mod tests {
          // {kinds:[30174]} with no authors and no #p — open fishing.
          let (agent, _, _) = three_pubkeys();
          let f = Filter::new().kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16));
@@ -2901,7 +2901,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4153,7 +4158,7 @@ mod tests {
+@@ -4118,7 +4123,7 @@ mod tests {
          // engrams; must still be gated.
          let (agent, _, _) = three_pubkeys();
          let f = Filter::new();
@@ -2910,7 +2910,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4161,7 +4166,7 @@ mod tests {
+@@ -4126,7 +4131,7 @@ mod tests {
          // Filter not targeting engrams — pass through; this gate is silent.
          let (agent, _, _) = three_pubkeys();
          let f = Filter::new().kind(nostr::Kind::Custom(9));
@@ -2919,7 +2919,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4175,7 +4180,7 @@ mod tests {
+@@ -4140,7 +4145,7 @@ mod tests {
          let f = Filter::new()
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .id(id);
@@ -2928,7 +2928,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4190,7 +4195,7 @@ mod tests {
+@@ -4155,7 +4160,7 @@ mod tests {
                  nostr::PublicKey::from_hex(&agent).unwrap(),
                  nostr::PublicKey::from_hex(&other).unwrap(),
              ]);
@@ -2937,7 +2937,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      // These filters are the shape an authenticated relay member would send
-@@ -4204,7 +4209,7 @@ mod tests {
+@@ -4169,7 +4174,7 @@ mod tests {
          let f = Filter::new()
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .search("*");
@@ -2946,7 +2946,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4212,7 +4217,7 @@ mod tests {
+@@ -4177,7 +4182,7 @@ mod tests {
          // {"search":"foo"} — no `kinds` field at all matches engrams too.
          let (agent, _, _) = three_pubkeys();
          let f = Filter::new().search("foo");
@@ -2955,7 +2955,7 @@ index e348530b41506e2115b3c5bcfde4a826cc4f326a..87d3d7e23728ee8f90f146c2d4bbca44
      }
  
      #[test]
-@@ -4223,7 +4228,62 @@ mod tests {
+@@ -4188,7 +4193,62 @@ mod tests {
              .kind(nostr::Kind::Custom(KIND_AGENT_ENGRAM as u16))
              .author(nostr::PublicKey::from_hex(&agent).unwrap())
              .search("foo");
